@@ -250,10 +250,15 @@ create policy "Authenticated users can report"
   on public.reports for insert to authenticated
   with check (reporter_id = auth.uid());
 
+drop policy if exists "Admins can read reports" on public.reports;
+create policy "Admins can read reports"
+  on public.reports for select to authenticated
+  using (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
+
 revoke all on public.categories, public.profiles, public.reports from anon, authenticated;
 grant select on public.categories to anon, authenticated;
 grant select, insert, update, delete on public.profiles to authenticated;
-grant insert on public.reports to authenticated;
+grant select, insert on public.reports to authenticated;
 
 create or replace view public.public_services
   with (security_barrier = true)

@@ -33,6 +33,7 @@ let activeProfileStep = 0;
 let photoPreviewUrl = "";
 let activeServiceProfile = null;
 let adminProfiles = [];
+let adminReports = [];
 
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -102,9 +103,12 @@ function clearAuthScopedUi() {
   $("#admin-approved-list").textContent = "";
   $("#admin-pending-count").textContent = "—";
   $("#admin-approved-count").textContent = "—";
+  $("#admin-reports-count").textContent = "—";
   $("#admin-approved-search").value = "";
   $("#admin-approved-search-status").textContent = "";
   adminProfiles = [];
+  adminReports = [];
+  $("#admin-reports-list").textContent = "";
   $("#report-form").reset();
   $("#report-message").textContent = "";
   reportingProfileId = null;
@@ -1011,6 +1015,31 @@ function renderApprovedAdminProfiles() {
       : '<div class="admin-empty"><span aria-hidden="true">✳</span><h3>Aún no hay perfiles</h3><p>Los perfiles que apruebes aparecerán aquí.</p></div>';
 }
 
+function renderAdminReports() {
+  const list = $("#admin-reports-list");
+  $("#admin-reports-count").textContent = adminReports.length;
+  list.innerHTML = adminReports.length
+    ? adminReports.map((report) => {
+      const profile = adminProfiles.find((item) => item.id === report.profile_id);
+      const date = new Intl.DateTimeFormat("es-MX", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(report.created_at));
+      const profileStatus = profile
+        ? { pending: "Pendiente", approved: "Aprobado", rejected: "Rechazado" }[profile.status] || "Estado desconocido"
+        : "Perfil no disponible";
+      return `<article class="admin-card">
+        <div class="admin-card-heading"><span class="admin-card-category">Reporte</span><span class="admin-card-location">${escapeHTML(date)}</span></div>
+        <h3>${escapeHTML(profile?.name || "Perfil no disponible")}</h3>
+        <p>${escapeHTML(report.reason)}</p>
+        <div class="admin-actions">${profile
+          ? `<span class="admin-approved-badge">${escapeHTML(profileStatus)}</span><button class="button button-light" type="button" data-admin-preview="${escapeHTML(profile.id)}">Ver perfil</button>`
+          : `<span class="admin-approved-badge">${escapeHTML(profileStatus)}</span>`}</div>
+      </article>`;
+    }).join("")
+    : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>No hay reportes</h3><p>Los nuevos reportes de perfiles aparecerán aquí.</p></div>';
+}
+
 async function loadAdminProfiles() {
   const message = $("#admin-page-message");
   if (!supabase || !await requireAuth()) {
@@ -1030,15 +1059,24 @@ async function loadAdminProfiles() {
   $("#admin-approved-search-status").textContent = "";
   $("#admin-pending-count").textContent = "—";
   $("#admin-approved-count").textContent = "—";
+  $("#admin-reports-count").textContent = "—";
+  $("#admin-reports-list").textContent = "";
+  let reportsLoadFailed = false;
   try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id,name,category_id,locality,description,phone,whatsapp,show_phone,show_whatsapp,website,photo_path,status,created_at")
-      .in("status", ["pending", "approved"])
-      .order("created_at", { ascending: false });
-    if (error) throw error;
+    const [profilesResult, reportsResult] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id,name,category_id,locality,description,phone,whatsapp,show_phone,show_whatsapp,website,photo_path,status,created_at")
+        .in("status", ["pending", "approved", "rejected"])
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("reports")
+        .select("id,profile_id,reason,created_at")
+        .order("created_at", { ascending: false }),
+    ]);
+    if (profilesResult.error) throw profilesResult.error;
     if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
-    adminProfiles = data || [];
+    adminProfiles = profilesResult.data || [];
     const pending = adminProfiles.filter((profile) => profile.status === "pending");
     const approved = adminProfiles.filter((profile) => profile.status === "approved");
     $("#admin-pending-count").textContent = pending.length;
@@ -1047,10 +1085,26 @@ async function loadAdminProfiles() {
       ? pending.map((profile) => renderAdminCard(profile, profile.id !== userId)).join("")
       : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>Todo al día</h3><p>No hay solicitudes pendientes de revisión.</p></div>';
     renderApprovedAdminProfiles();
-    message.textContent = `${pending.length + approved.length} perfiles en total`;
+    if (reportsResult.error) {
+      reportsLoadFailed = true;
+      throw reportsResult.error;
+    }
+    adminReports = reportsResult.data || [];
+    renderAdminReports();
+    message.textContent = `${pending.length + approved.length} perfiles y ${adminReports.length} reportes`;
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
-      message.textContent = friendlyError(error, "No se pudieron cargar los perfiles.");
+      adminReports = [];
+      $("#admin-reports-count").textContent = "—";
+      if (reportsLoadFailed) {
+        $("#admin-reports-list").innerHTML = '<div class="admin-empty"><span aria-hidden="true">!</span><h3>No se pudieron cargar los reportes</h3><p>Comprueba los permisos y vuelve a ejecutar supabase/schema.sql.</p></div>';
+      }
+      message.textContent = friendlyError(
+        error,
+        reportsLoadFailed
+          ? "No se pudieron cargar los reportes. Vuelve a ejecutar supabase/schema.sql."
+          : "No se pudieron cargar los perfiles.",
+      );
     }
   }
 }

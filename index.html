@@ -99,12 +99,13 @@
     </section>
     <section id="admin-page" class="admin-page" aria-labelledby="admin-page-title" hidden>
       <div class="admin-page-heading">
-        <div><p class="eyebrow">ESPACIO PRIVADO</p><h1 id="admin-page-title">Panel de administración.</h1><p>Revisa las solicitudes y consulta los perfiles publicados.</p></div>
+        <div><p class="eyebrow">ESPACIO PRIVADO</p><h1 id="admin-page-title">Panel de administración.</h1><p>Revisa solicitudes, perfiles publicados y reportes de la comunidad.</p></div>
         <button id="admin-refresh" class="button button-dark" type="button">Actualizar <span aria-hidden="true">↻</span></button>
       </div>
-      <div class="admin-tabs" role="tablist" aria-label="Secciones de perfiles">
+      <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
         <button id="admin-tab-pending" class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-pending" data-admin-tab="pending">Pendientes <span id="admin-pending-count">—</span></button>
         <button id="admin-tab-approved" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-approved" data-admin-tab="approved">Aprobados <span id="admin-approved-count">—</span></button>
+        <button id="admin-tab-reports" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-reports" data-admin-tab="reports">Reportes <span id="admin-reports-count">—</span></button>
       </div>
       <div id="admin-page-message" class="admin-page-message" role="status" aria-live="polite">Comprobando acceso administrativo…</div>
       <section id="admin-panel-pending" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-pending">
@@ -116,6 +117,10 @@
         <label class="admin-search"><span aria-hidden="true">⌕</span><span class="sr-only">Buscar perfiles aprobados</span><input id="admin-approved-search" type="search" maxlength="100" placeholder="Buscar por nombre, categoría o localidad"></label>
         <p id="admin-approved-search-status" class="admin-search-status" role="status" aria-live="polite"></p>
         <div id="admin-approved-list" class="admin-list"></div>
+      </section>
+      <section id="admin-panel-reports" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-reports" hidden>
+        <div class="admin-panel-heading"><h2>Reportes recibidos</h2><p>Revisa el motivo y abre la vista previa del perfil reportado.</p></div>
+        <div id="admin-reports-list" class="admin-list"></div>
       </section>
     </section>
   </main>
