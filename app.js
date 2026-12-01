@@ -13,7 +13,9 @@ const directoryNotice = $("#directory-notice");
 const authDialog = $("#auth-dialog");
 const profileDialog = $("#profile-dialog");
 const profileForm = $("#profile-form");
+const isAdminPage = new URLSearchParams(location.search).get("administracion") === "1";
 const categoryCache = new Map();
+const profileSteps = [...document.querySelectorAll("[data-profile-step]")];
 let searchTimer;
 let currentUser = null;
 let currentProfile = null;
@@ -27,6 +29,8 @@ const authStateReady = new Promise((resolve) => {
 let editingProfile = null;
 let reportingProfileId = null;
 let categoriesLoadFailed = false;
+let activeProfileStep = 0;
+let photoPreviewUrl = "";
 
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -48,11 +52,11 @@ function showNotice(message, type = "info") {
 function updateAuthNavigation() {
   const signedIn = Boolean(currentUser);
   const isAdmin = currentUser?.app_metadata?.role === "admin";
-  $("[data-open-auth]").hidden = signedIn;
-  $("#nav-admin").hidden = !isAdmin;
+  $("[data-open-auth]").hidden = signedIn || isAdminPage;
+  $("#nav-admin").hidden = !isAdmin || isAdminPage;
   $("#nav-sign-out").hidden = !signedIn;
   document.querySelectorAll("[data-open-profile]").forEach((button) => {
-    button.hidden = isAdmin || (signedIn && currentProfile !== null);
+    button.hidden = isAdminPage || isAdmin || (signedIn && currentProfile !== null);
   });
   if (isAdmin) {
     $("#community-banner-title").textContent = "Cuenta administrativa.";
@@ -76,21 +80,26 @@ function updateAuthNavigation() {
 }
 
 function clearAuthScopedUi() {
-  for (const selector of ["#profile-dialog", "#admin-dialog", "#report-dialog"]) {
+  for (const selector of ["#profile-dialog", "#report-dialog"]) {
     const dialog = $(selector);
     if (dialog.open) dialog.close();
   }
   profileForm.reset();
+  resetPhotoPreview();
+  setProfileStep(0);
   setProfileConsentsVisible(false);
   updateOtherLocalityVisibility();
-  updatePhoneGroupRequired("phone");
-  updatePhoneGroupRequired("whatsapp");
+  updatePhoneRequired();
   setProfileFormDisabled(false);
   editingProfile = null;
   $("#profile-title").textContent = "Publica tu servicio.";
   $("#profile-message").textContent = "";
   profileForm.querySelector('[type="submit"]').textContent = profileSubmitLabel();
-  $("#admin-content").textContent = "";
+  $("#admin-page-message").textContent = "";
+  $("#admin-pending-list").textContent = "";
+  $("#admin-approved-list").textContent = "";
+  $("#admin-pending-count").textContent = "—";
+  $("#admin-approved-count").textContent = "—";
   $("#report-form").reset();
   $("#report-message").textContent = "";
   reportingProfileId = null;
@@ -272,7 +281,7 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
   const phone = service.phone?.replace(/[^\d+]/g, "");
   const contactLinks = [
     canShowPhone && phone ? `<a class="button button-dark" href="tel:${escapeHTML(phone)}">Llamar ↗</a>` : "",
-    canShowWhatsApp && service.whatsapp ? `<a class="button button-dark" href="https://wa.me/${escapeHTML(service.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>` : "",
+    canShowWhatsApp && service.whatsapp ? `<a class="button button-whatsapp" href="https://wa.me/${escapeHTML(service.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9 8.5c.3-.5.6-.4.8-.1l.8 1.4c.1.2.1.4-.1.6l-.5.5c.4.8 1 1.4 1.8 1.8l.5-.5c.2-.2.4-.2.6-.1l1.4.8c.3.2.3.5-.1.8-.5.5-1.1.7-1.8.5-2.1-.6-3.7-2.2-4.3-4.3-.2-.7 0-1.3.9-1.4Z" fill="currentColor"></path></svg> WhatsApp ↗</a>` : "",
     service.website && /^https?:\/\//i.test(service.website) ? `<a class="button button-light" href="${escapeHTML(service.website)}" target="_blank" rel="noopener noreferrer">Visitar sitio ↗</a>` : "",
   ].filter(Boolean).join("");
   const photoUrl = signedPhotoUrl || (service.photo_path ? profilePhotoUrl(service.id) : "");
@@ -556,33 +565,24 @@ function updateOtherLocalityVisibility() {
   otherLocality.required = isOther;
 }
 
-function updatePhoneGroupRequired(name) {
-  const lada = $(`#profile-${name}-lada`);
-  const number = $(`#profile-${name}`);
-  const hasValue = Boolean(lada.value || number.value);
-  lada.required = hasValue;
-  number.required = hasValue;
+function updatePhoneRequired() {
+  $("#profile-phone").required = $("#profile-show-whatsapp").checked;
 }
 
 function keepDigits(input, maxLength) {
   input.value = input.value.replace(/\D/g, "").slice(0, maxLength);
 }
 
-function populatePhoneFields(name, value) {
+function populatePhoneFields(value) {
   const digits = String(value || "").replace(/\D/g, "");
-  const nationalNumber = digits.startsWith("52") && [14, 15].includes(digits.length)
-    ? digits.slice(2)
-    : digits;
-  const hasLada = nationalNumber.length === 12 || nationalNumber.length === 13;
-  $(`#profile-${name}-lada`).value = hasLada ? nationalNumber.slice(0, -10) : "";
-  $(`#profile-${name}`).value = nationalNumber.slice(-10);
-  updatePhoneGroupRequired(name);
+  const nationalNumber = digits.startsWith("52") && digits.length > 10 ? digits.slice(2) : digits;
+  $("#profile-phone").value = nationalNumber.slice(-10);
+  updatePhoneRequired();
 }
 
-function phoneValue(name) {
-  const lada = $(`#profile-${name}-lada`).value;
-  const number = $(`#profile-${name}`).value;
-  return number ? `+52 ${lada} ${number}` : null;
+function phoneValue() {
+  const number = $("#profile-phone").value;
+  return number ? `+52 ${number}` : null;
 }
 
 function populateProfileForm(profile) {
@@ -598,10 +598,57 @@ function populateProfileForm(profile) {
     $("#profile-locality-other").value = profile.locality || "";
   }
   updateOtherLocalityVisibility();
-  populatePhoneFields("phone", profile.phone);
-  populatePhoneFields("whatsapp", profile.whatsapp);
+  const savedContact = profile.show_whatsapp && profile.whatsapp
+    ? profile.whatsapp
+    : profile.phone || profile.whatsapp;
+  populatePhoneFields(savedContact);
   $("#profile-show-phone").checked = Boolean(profile.show_phone);
-  $("#profile-show-whatsapp").checked = Boolean(profile.show_whatsapp);
+  $("#profile-show-whatsapp").checked = Boolean(profile.show_whatsapp && (profile.phone || profile.whatsapp));
+  updatePhoneRequired();
+}
+
+function setProfileStep(step) {
+  activeProfileStep = Math.max(0, Math.min(step, profileSteps.length - 1));
+  profileSteps.forEach((section, index) => {
+    section.hidden = index !== activeProfileStep;
+    const indicator = $(`[data-step-indicator="${index}"]`);
+    indicator.classList.toggle("is-current", index === activeProfileStep);
+    indicator.classList.toggle("is-complete", index < activeProfileStep);
+    if (index === activeProfileStep) indicator.setAttribute("aria-current", "step");
+    else indicator.removeAttribute("aria-current");
+  });
+  if (profileDialog.open) {
+    profileSteps[activeProfileStep].querySelector("input:not([type='checkbox']), select, textarea")?.focus();
+  }
+}
+
+function validateProfileStep() {
+  const step = profileSteps[activeProfileStep];
+  const fields = [...step.querySelectorAll("input, select, textarea")];
+  for (const field of fields) {
+    if (!field.disabled && !field.reportValidity()) return false;
+  }
+  return true;
+}
+
+function resetPhotoPreview() {
+  if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+  photoPreviewUrl = "";
+  const preview = $("#profile-photo-preview");
+  preview.textContent = "+";
+  preview.classList.remove("has-image");
+  $("#profile-upload").classList.remove("has-file");
+  $("#profile-upload .profile-upload-copy strong").textContent = "Sube tu logo o una foto";
+}
+
+function updatePhotoPreview(file) {
+  if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+  photoPreviewUrl = URL.createObjectURL(file);
+  const preview = $("#profile-photo-preview");
+  preview.innerHTML = `<img src="${escapeHTML(photoPreviewUrl)}" alt="">`;
+  preview.classList.add("has-image");
+  $("#profile-upload").classList.add("has-file");
+  $("#profile-upload .profile-upload-copy strong").textContent = file.name;
 }
 
 function profileSubmitLabel() {
@@ -618,10 +665,11 @@ async function openProfile() {
   editingProfile = null;
   setProfileFormDisabled(false);
   profileForm.reset();
+  resetPhotoPreview();
+  setProfileStep(0);
   setProfileConsentsVisible(false);
   updateOtherLocalityVisibility();
-  updatePhoneGroupRequired("phone");
-  updatePhoneGroupRequired("whatsapp");
+  updatePhoneRequired();
   $("#profile-title").textContent = "Publica tu servicio.";
   profileForm.querySelector('[type="submit"]').textContent = profileSubmitLabel();
   $("#profile-message").textContent = "Cargando tu perfil…";
@@ -657,11 +705,15 @@ async function saveProfile(event) {
   event.preventDefault();
   const message = $("#profile-message");
   message.textContent = "";
+  if (activeProfileStep < profileSteps.length - 1) {
+    if (validateProfileStep()) setProfileStep(activeProfileStep + 1);
+    return;
+  }
   if (currentUser?.app_metadata?.role === "admin") {
     message.textContent = "Las cuentas administrativas no pueden publicar ni editar perfiles de servicio.";
     return;
   }
-  if (!profileForm.reportValidity()) return;
+  if (!validateProfileStep()) return;
   const photo = $("#profile-photo").files[0];
   if (photo) {
     const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -698,8 +750,8 @@ async function saveProfile(event) {
         ? $("#profile-locality-other").value
         : $("#profile-locality").value).trim(),
       description: $("#profile-description").value.trim(),
-      phone: phoneValue("phone"),
-      whatsapp: phoneValue("whatsapp"),
+      phone: phoneValue(),
+      whatsapp: $("#profile-show-whatsapp").checked ? phoneValue() : null,
       show_phone: $("#profile-show-phone").checked,
       show_whatsapp: $("#profile-show-whatsapp").checked,
       website: $("#profile-website").value.trim() || null,
@@ -799,6 +851,7 @@ function initializeAuth() {
       authStateVersion += 1;
       profileRequestVersion += 1;
       renderAccountStatus(null);
+      if (isAdminPage) $("#admin-page-message").textContent = "Has cerrado sesión. Inicia sesión con una cuenta administrativa para continuar.";
       return;
     }
 
@@ -807,6 +860,7 @@ function initializeAuth() {
     }
     const refreshProfile = previousUserId !== currentUser.id
       || ["INITIAL_SESSION", "SIGNED_IN", "USER_UPDATED"].includes(event);
+    if (isAdminPage && event === "SIGNED_IN") queueMicrotask(() => { void loadAdminProfiles(); });
     if (!refreshProfile) return;
 
     authStateVersion += 1;
@@ -820,34 +874,70 @@ function initializeAuth() {
   authSubscription = subscription;
 }
 
-async function openAdmin() {
-  const content = $("#admin-content");
-  if (!supabase || !await requireAuth()) return;
-  if (!currentUser) return;
-  const userId = currentUser.id;
-  const expectedAuthVersion = authStateVersion;
-  if (currentUser.app_metadata?.role !== "admin") {
+function openAdmin() {
+  if (!currentUser || currentUser.app_metadata?.role !== "admin") {
     showAuth("No tienes permisos para acceder al panel de administración.");
     return;
   }
-  openDialog($("#admin-dialog"));
-  content.textContent = "Cargando perfiles pendientes…";
+  if (!isAdminPage) {
+    const adminUrl = new URL(location.href);
+    adminUrl.searchParams.set("administracion", "1");
+    window.open(adminUrl.href, "_blank", "noopener");
+    return;
+  }
+  void loadAdminProfiles();
+}
+
+function renderAdminCard(profile, canReview) {
+  const category = categoryCache.get(profile.category_id) || "Servicio local";
+  const isPending = profile.status === "pending";
+  const actions = isPending && canReview
+    ? `<div class="admin-actions"><button class="button button-dark" type="button" data-review="${escapeHTML(profile.id)}" data-status="approved">Aprobar perfil</button><button class="button button-danger" type="button" data-review="${escapeHTML(profile.id)}" data-status="rejected">Rechazar</button></div>`
+    : `<span class="admin-approved-badge">${isPending ? "Pendiente · requiere otra cuenta administrativa" : "Visible en el directorio"}</span>`;
+  return `<article class="admin-card">
+    <div class="admin-card-heading"><span class="admin-card-category">${escapeHTML(category)}</span><span class="admin-card-location">${escapeHTML(profile.locality)}</span></div>
+    <h3>${escapeHTML(profile.name)}</h3><p>${escapeHTML(profile.description)}</p>
+    ${actions}
+  </article>`;
+}
+
+async function loadAdminProfiles() {
+  const message = $("#admin-page-message");
+  if (!supabase || !await requireAuth()) {
+    message.textContent = "Inicia sesión con una cuenta administrativa para ver los perfiles.";
+    return;
+  }
+  if (!currentUser || currentUser.app_metadata?.role !== "admin") {
+    message.textContent = "Esta vista está disponible únicamente para cuentas administrativas.";
+    return;
+  }
+  const userId = currentUser.id;
+  const expectedAuthVersion = authStateVersion;
+  message.textContent = "Cargando perfiles…";
+  $("#admin-pending-list").textContent = "";
+  $("#admin-approved-list").textContent = "";
   try {
-    const { data, error } = await supabase.from("profiles").select("id,name,category_id,locality,description").eq("status", "pending").neq("id", currentUser.id).order("created_at");
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id,name,category_id,locality,description,status,created_at")
+      .in("status", ["pending", "approved"])
+      .order("created_at", { ascending: false });
     if (error) throw error;
     if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
-    if (!data?.length) {
-      content.textContent = "No hay perfiles pendientes.";
-      return;
-    }
-    content.innerHTML = data.map((profile) => `<article class="admin-card">
-      <h3>${escapeHTML(profile.name)}</h3><p>${escapeHTML(categoryCache.get(profile.category_id) || "Servicio local")} · ${escapeHTML(profile.locality)}</p>
-      <p>${escapeHTML(profile.description)}</p>
-      <div class="admin-actions"><button type="button" data-review="${escapeHTML(profile.id)}" data-status="approved">Aprobar</button><button type="button" data-review="${escapeHTML(profile.id)}" data-status="rejected">Rechazar</button></div>
-    </article>`).join("");
+    const pending = (data || []).filter((profile) => profile.status === "pending");
+    const approved = (data || []).filter((profile) => profile.status === "approved");
+    $("#admin-pending-count").textContent = pending.length;
+    $("#admin-approved-count").textContent = approved.length;
+    $("#admin-pending-list").innerHTML = pending.length
+      ? pending.map((profile) => renderAdminCard(profile, profile.id !== userId)).join("")
+      : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>Todo al día</h3><p>No hay solicitudes pendientes de revisión.</p></div>';
+    $("#admin-approved-list").innerHTML = approved.length
+      ? approved.map((profile) => renderAdminCard(profile, false)).join("")
+      : '<div class="admin-empty"><span aria-hidden="true">✳</span><h3>Aún no hay perfiles</h3><p>Los perfiles que apruebes aparecerán aquí.</p></div>';
+    message.textContent = `${pending.length + approved.length} perfiles en total`;
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
-      content.textContent = friendlyError(error, "No se pudieron cargar las solicitudes.");
+      message.textContent = friendlyError(error, "No se pudieron cargar los perfiles.");
     }
   }
 }
@@ -859,9 +949,7 @@ async function reviewProfile(id, status) {
     return;
   }
   if (id === currentUser?.id) {
-    $("#admin-content").prepend(Object.assign(document.createElement("p"), {
-      className: "form-message", textContent: "No puedes revisar tu propio perfil.",
-    }));
+    $("#admin-page-message").textContent = "No puedes revisar tu propio perfil.";
     return;
   }
   if (!["approved", "rejected"].includes(status)) return;
@@ -871,12 +959,10 @@ async function reviewProfile(id, status) {
     const { error } = await supabase.from("profiles").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) throw error;
     if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
-    await openAdmin();
+    await loadAdminProfiles();
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
-      $("#admin-content").prepend(Object.assign(document.createElement("p"), {
-        className: "form-message", textContent: friendlyError(error, "No fue posible actualizar el perfil."),
-      }));
+      $("#admin-page-message").textContent = friendlyError(error, "No fue posible actualizar el perfil.");
     }
   }
 }
@@ -957,23 +1043,57 @@ $("#nav-sign-out").addEventListener("click", signOut);
 $("#account-status-action").addEventListener("click", openAccountAction);
 $("#google-login").addEventListener("click", signInWithGoogle);
 profileForm.addEventListener("submit", saveProfile);
+profileForm.addEventListener("click", (event) => {
+  const next = event.target.closest("[data-profile-next]");
+  const back = event.target.closest("[data-profile-back]");
+  if (next && validateProfileStep()) {
+    setProfileStep(activeProfileStep + 1);
+    $("#profile-message").textContent = "";
+  } else if (back) {
+    setProfileStep(activeProfileStep - 1);
+  }
+});
 $("#profile-locality").addEventListener("change", updateOtherLocalityVisibility);
-for (const name of ["phone", "whatsapp"]) {
-  const lada = $(`#profile-${name}-lada`);
-  const number = $(`#profile-${name}`);
-  lada.addEventListener("input", () => {
-    keepDigits(lada, 3);
-    updatePhoneGroupRequired(name);
-  });
-  number.addEventListener("input", () => {
-    keepDigits(number, 10);
-    updatePhoneGroupRequired(name);
-  });
-}
-$("#admin-content").addEventListener("click", (event) => {
+$("#profile-phone").addEventListener("input", () => keepDigits($("#profile-phone"), 10));
+$("#profile-show-whatsapp").addEventListener("change", updatePhoneRequired);
+$("#profile-photo").addEventListener("change", (event) => {
+  const [file] = event.target.files;
+  if (file) updatePhotoPreview(file);
+  else resetPhotoPreview();
+});
+$("#profile-upload").addEventListener("dragover", (event) => {
+  event.preventDefault();
+  event.currentTarget.classList.add("is-dragging");
+});
+$("#profile-upload").addEventListener("dragleave", (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.classList.remove("is-dragging");
+});
+$("#profile-upload").addEventListener("drop", (event) => {
+  event.preventDefault();
+  event.currentTarget.classList.remove("is-dragging");
+  const [file] = event.dataTransfer.files;
+  if (!file) return;
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  $("#profile-photo").files = transfer.files;
+  updatePhotoPreview(file);
+});
+document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-review]");
   if (button) reviewProfile(button.dataset.review, button.dataset.status);
 });
+document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.addEventListener("click", () => {
+  const selected = tab.dataset.adminTab;
+  document.querySelectorAll("[data-admin-tab]").forEach((item) => {
+    const active = item.dataset.adminTab === selected;
+    item.classList.toggle("is-active", active);
+    item.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".admin-panel").forEach((panel) => {
+    panel.hidden = panel.id !== `admin-panel-${selected}`;
+  });
+}));
+$("#admin-refresh").addEventListener("click", loadAdminProfiles);
 serviceList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-view-service]");
   if (button) showServiceDetails(button.dataset.viewService);
@@ -1007,6 +1127,30 @@ window.openServicesAdmin = openAdmin;
 $("#current-year").textContent = new Date().getFullYear();
 initMenu();
 initializeAuth();
-loadCategories().then(loadServices).catch(() => {
+if (isAdminPage) {
+  $("#admin-page").hidden = false;
+  $("#directorio").hidden = true;
+  $("#como-funciona").hidden = true;
+  $(".hero").hidden = true;
+  $(".site-footer").hidden = true;
+  $(".menu-toggle").hidden = true;
+  $("#primary-nav").classList.add("admin-nav");
+  document.querySelectorAll("#primary-nav > a, #primary-nav > .account-menu, #primary-nav > [data-open-profile], #primary-nav > [data-open-auth]")
+    .forEach((item) => { item.hidden = true; });
+  if (!supabase) {
+    $("#admin-page-message").textContent = "La administración estará disponible cuando se configure Supabase.";
+  } else {
+    authStateReady.then(() => {
+      if (currentUser) void loadAdminProfiles();
+      else {
+        $("#admin-page-message").textContent = "Inicia sesión con una cuenta administrativa para continuar.";
+        showAuth("Inicia sesión con la cuenta administrativa que abrió este panel.");
+      }
+    });
+  }
+}
+loadCategories().then(() => {
+  if (!isAdminPage) return loadServices();
+}).catch(() => {
   showNotice("No fue posible conectar con el directorio. Intenta actualizar la página.", "error");
 });

@@ -97,6 +97,25 @@
       <div><p class="eyebrow">TU COMUNIDAD TIENE MUCHO QUE OFRECER</p><h2 id="community-banner-title">¿Tienes un servicio<br>que compartir?</h2></div>
       <div class="community-cta"><p id="community-cta-message">Haz que más personas te encuentren. Publica tu perfil gratis y conecta con tu comunidad.</p><button class="button button-light" type="button" data-open-profile>Publica tu servicio <span aria-hidden="true">↗</span></button></div>
     </section>
+    <section id="admin-page" class="admin-page" aria-labelledby="admin-page-title" hidden>
+      <div class="admin-page-heading">
+        <div><p class="eyebrow">ESPACIO PRIVADO</p><h1 id="admin-page-title">Panel de administración.</h1><p>Revisa las solicitudes y consulta los perfiles publicados.</p></div>
+        <button id="admin-refresh" class="button button-dark" type="button">Actualizar <span aria-hidden="true">↻</span></button>
+      </div>
+      <div class="admin-tabs" role="tablist" aria-label="Secciones de perfiles">
+        <button id="admin-tab-pending" class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-pending" data-admin-tab="pending">Pendientes <span id="admin-pending-count">—</span></button>
+        <button id="admin-tab-approved" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-approved" data-admin-tab="approved">Aprobados <span id="admin-approved-count">—</span></button>
+      </div>
+      <div id="admin-page-message" class="admin-page-message" role="status" aria-live="polite">Comprobando acceso administrativo…</div>
+      <section id="admin-panel-pending" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-pending">
+        <div class="admin-panel-heading"><h2>Solicitudes por revisar</h2><p>Aprueba los perfiles que puedan aparecer en el directorio.</p></div>
+        <div id="admin-pending-list" class="admin-list"></div>
+      </section>
+      <section id="admin-panel-approved" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-approved" hidden>
+        <div class="admin-panel-heading"><h2>Perfiles aprobados</h2><p>Consulta los servicios que actualmente aparecen en el directorio.</p></div>
+        <div id="admin-approved-list" class="admin-list"></div>
+      </section>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -116,54 +135,51 @@
   <dialog id="profile-dialog" class="site-dialog profile-dialog" aria-labelledby="profile-title">
     <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Cerrar diálogo" value="cancel">×</button></form>
     <p class="eyebrow">TU TALENTO, MÁS CERCA</p><h2 id="profile-title">Publica tu servicio.</h2>
-    <p class="dialog-description">Completa tu perfil. Los cambios se revisan antes de aparecer en el directorio.</p>
+    <p class="dialog-description">Unos pasos sencillos para que tu comunidad conozca lo que haces.</p>
+    <ol class="profile-progress" aria-label="Progreso del perfil">
+      <li class="is-current" data-step-indicator="0"><span>01</span> Tu servicio</li>
+      <li data-step-indicator="1"><span>02</span> Contacto</li>
+      <li data-step-indicator="2"><span>03</span> Imagen y envío</li>
+    </ol>
     <form id="profile-form" novalidate>
-      <label for="profile-name">Nombre del servicio <span aria-hidden="true">*</span></label><input id="profile-name" name="name" required maxlength="80" autocomplete="organization">
-      <label for="profile-category">Categoría principal <span aria-hidden="true">*</span></label><select id="profile-category" name="category_id" required><option value="">Selecciona una categoría</option></select>
-      <label for="profile-locality">Localidad <span aria-hidden="true">*</span></label><select id="profile-locality" name="locality" required>
-        <option value="">Selecciona una localidad</option>
-        <option value="Jose Maria Morelos">Jose Maria Morelos</option>
-        <option value="Perula">Perula</option>
-        <option value="CampaCosta">CampaCosta</option>
-        <option value="other">Otra localidad</option>
-      </select>
-      <input id="profile-locality-other" type="text" maxlength="80" autocomplete="address-level2" placeholder="Escribe tu localidad" aria-label="Otra localidad" hidden>
-      <label for="profile-description">Cuéntanos qué haces <span aria-hidden="true">*</span></label><textarea id="profile-description" name="description" required minlength="20" maxlength="600" rows="4"></textarea><span class="field-hint">Entre 20 y 600 caracteres.</span>
-      <div class="form-two-col">
-        <div>
-          <span class="phone-group-title">Teléfono</span>
-          <div class="phone-fields">
-            <span class="phone-country-code">+52</span>
-            <label for="profile-phone-lada">LADA<input id="profile-phone-lada" type="tel" inputmode="numeric" maxlength="3" pattern="[0-9]{2,3}" title="Escribe una LADA de 2 o 3 dígitos." placeholder="33"></label>
-            <label for="profile-phone">Número (10 dígitos)<input id="profile-phone" name="phone" type="tel" inputmode="numeric" maxlength="25" pattern="[0-9]{10}" title="Escribe exactamente 10 dígitos." placeholder="1234567890" autocomplete="tel-national"></label>
-          </div>
-          <label class="checkbox-label"><input id="profile-show-phone" name="show_phone" type="checkbox" checked> Mostrar teléfono</label>
+      <section class="profile-step" data-profile-step="0" aria-label="Datos del servicio">
+        <label for="profile-name">¿Cómo se llama tu servicio? <span aria-hidden="true">*</span></label><input id="profile-name" name="name" required maxlength="80" autocomplete="organization" placeholder="Ej. Taller de Ana">
+        <label for="profile-category">¿Qué haces? <span aria-hidden="true">*</span></label><select id="profile-category" name="category_id" required><option value="">Selecciona una categoría</option></select>
+        <label for="profile-locality">¿Dónde estás? <span aria-hidden="true">*</span></label><select id="profile-locality" name="locality" required>
+          <option value="">Selecciona una localidad</option>
+          <option value="Jose Maria Morelos">Jose Maria Morelos</option>
+          <option value="Perula">Perula</option>
+          <option value="CampaCosta">CampaCosta</option>
+          <option value="other">Otra localidad</option>
+        </select>
+        <input id="profile-locality-other" type="text" maxlength="80" autocomplete="address-level2" placeholder="Escribe tu localidad" aria-label="Otra localidad" hidden>
+        <div class="profile-step-actions"><span>Empezamos con lo esencial.</span><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section class="profile-step" data-profile-step="1" aria-label="Descripción y contacto" hidden>
+        <label for="profile-description">Cuéntanos qué haces <span aria-hidden="true">*</span></label><textarea id="profile-description" name="description" required minlength="20" maxlength="600" rows="5" placeholder="Describe tus servicios y qué te hace especial…"></textarea><span class="field-hint">Entre 20 y 600 caracteres.</span>
+        <span class="phone-group-title">Tu teléfono de contacto</span>
+        <div class="phone-input-wrap"><span class="phone-country-code" aria-label="Lada de México">+52</span><input id="profile-phone" name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Escribe los 10 dígitos de tu número." placeholder="3312345678" autocomplete="tel-national" aria-label="Número de teléfono, 10 dígitos"></div>
+        <label class="checkbox-label"><input id="profile-show-phone" name="show_phone" type="checkbox" checked> Mostrar mi teléfono en el perfil</label>
+        <label class="whatsapp-toggle"><input id="profile-show-whatsapp" name="show_whatsapp" type="checkbox"><span class="whatsapp-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9 8.5c.3-.5.6-.4.8-.1l.8 1.4c.1.2.1.4-.1.6l-.5.5c.4.8 1 1.4 1.8 1.8l.5-.5c.2-.2.4-.2.6-.1l1.4.8c.3.2.3.5-.1.8-.5.5-1.1.7-1.8.5-2.1-.6-3.7-2.2-4.3-4.3-.2-.7 0-1.3.9-1.4Z" fill="currentColor"></path></svg></span><span><strong>Añadir icono de WhatsApp</strong><small>Opcional · abrirá un chat a este mismo número</small></span></label>
+        <div class="profile-step-actions"><button class="button button-light" type="button" data-profile-back>← Atrás</button><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section class="profile-step" data-profile-step="2" aria-label="Imagen y envío" hidden>
+        <label for="profile-website">Sitio web (opcional)</label><input id="profile-website" name="website" type="url" maxlength="200" placeholder="https://">
+        <span class="phone-group-title">Dale una imagen a tu perfil</span>
+        <label id="profile-upload" class="profile-upload" for="profile-photo">
+          <input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <span id="profile-photo-preview" class="profile-photo-preview" aria-hidden="true">+</span>
+          <span class="profile-upload-copy"><strong>Sube tu logo o una foto</strong><small>Elige una imagen o arrástrala aquí · JPEG, PNG o WebP · máximo 3 MB</small></span>
+          <span class="profile-upload-action">Elegir imagen</span>
+        </label>
+        <div id="profile-consents" class="profile-consents" hidden>
+          <label class="checkbox-label consent-label"><input id="profile-adult" type="checkbox"> Confirmo que soy mayor de 18 años.</label>
+          <label class="checkbox-label consent-label"><input id="profile-consent" type="checkbox"> Acepto los <a href="/terminos" target="_blank" rel="noopener">términos</a> y el tratamiento de mis datos según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. Entiendo que las fotografías cargadas pueden ser accesibles mediante su enlace durante la revisión.</label>
         </div>
-        <div>
-          <span class="phone-group-title">WhatsApp</span>
-          <div class="phone-fields">
-            <span class="phone-country-code">+52</span>
-            <label for="profile-whatsapp-lada">LADA<input id="profile-whatsapp-lada" type="tel" inputmode="numeric" maxlength="3" pattern="[0-9]{2,3}" title="Escribe una LADA de 2 o 3 dígitos." placeholder="33"></label>
-            <label for="profile-whatsapp">Número (10 dígitos)<input id="profile-whatsapp" name="whatsapp" type="tel" inputmode="numeric" maxlength="25" pattern="[0-9]{10}" title="Escribe exactamente 10 dígitos." placeholder="1234567890" autocomplete="tel-national"></label>
-          </div>
-          <label class="checkbox-label"><input id="profile-show-whatsapp" name="show_whatsapp" type="checkbox"> Mostrar WhatsApp</label>
-        </div>
-      </div>
-      <label for="profile-website">Sitio web (opcional)</label><input id="profile-website" name="website" type="url" maxlength="200" placeholder="https://">
-      <label for="profile-photo">Fotografía (JPEG, PNG o WebP; máximo 3 MB)</label><input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
-      <div id="profile-consents" class="profile-consents" hidden>
-        <label class="checkbox-label consent-label"><input id="profile-adult" type="checkbox"> Confirmo que soy mayor de 18 años.</label>
-        <label class="checkbox-label consent-label"><input id="profile-consent" type="checkbox"> Acepto los <a href="/terminos" target="_blank" rel="noopener">términos</a> y el tratamiento de mis datos según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. Entiendo que las fotografías cargadas pueden ser accesibles mediante su enlace durante la revisión.</label>
-      </div>
+        <div class="profile-step-actions"><button class="button button-light" type="button" data-profile-back>← Atrás</button><button class="button button-dark" type="submit">Enviar para revisión <span aria-hidden="true">↗</span></button></div>
+      </section>
       <p id="profile-message" class="form-message" role="status" aria-live="polite"></p>
-      <button class="button button-dark button-wide" type="submit">Enviar para revisión <span aria-hidden="true">↗</span></button>
     </form>
-  </dialog>
-
-  <dialog id="admin-dialog" class="site-dialog profile-dialog" aria-labelledby="admin-title">
-    <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Cerrar diálogo" value="cancel">×</button></form>
-    <p class="eyebrow">ADMINISTRACIÓN PRIVADA</p><h2 id="admin-title">Perfiles pendientes.</h2>
-    <div id="admin-content" aria-live="polite"></div>
   </dialog>
 
   <dialog id="service-dialog" class="site-dialog service-dialog" aria-labelledby="service-detail-title">
