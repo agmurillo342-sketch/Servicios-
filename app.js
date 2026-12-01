@@ -31,6 +31,8 @@ let reportingProfileId = null;
 let categoriesLoadFailed = false;
 let activeProfileStep = 0;
 let photoPreviewUrl = "";
+let activeServiceProfile = null;
+let adminProfiles = [];
 
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -100,6 +102,9 @@ function clearAuthScopedUi() {
   $("#admin-approved-list").textContent = "";
   $("#admin-pending-count").textContent = "—";
   $("#admin-approved-count").textContent = "—";
+  $("#admin-approved-search").value = "";
+  $("#admin-approved-search-status").textContent = "";
+  adminProfiles = [];
   $("#report-form").reset();
   $("#report-message").textContent = "";
   reportingProfileId = null;
@@ -270,11 +275,19 @@ async function refreshOwnProfile(userId, expectedAuthVersion = authStateVersion)
   }
 }
 
-function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
+function getServiceStatus(service) {
+  if (service.status) return service.status;
+  if (currentProfile?.id === service.id) return currentProfile.status;
+  return window.servicesById?.get(service.id) === service ? "approved" : "";
+}
+
+function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "", isAdminPreview = false) {
   const service = profileOverride || window.servicesById?.get(id);
   if (!service) return;
+  activeServiceProfile = service;
   const category = categoryCache.get(service.category_id) || "Servicio local";
   const isOwnProfile = currentUser?.id === service.id;
+  const serviceStatus = getServiceStatus(service);
   const canShowPhone = service.show_phone || isOwnProfile;
   const canShowWhatsApp = service.show_whatsapp || isOwnProfile;
   const serviceName = escapeHTML(service.name);
@@ -284,7 +297,7 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
     canShowWhatsApp && service.whatsapp ? `<a class="button button-whatsapp" href="https://wa.me/${escapeHTML(service.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9 8.5c.3-.5.6-.4.8-.1l.8 1.4c.1.2.1.4-.1.6l-.5.5c.4.8 1 1.4 1.8 1.8l.5-.5c.2-.2.4-.2.6-.1l1.4.8c.3.2.3.5-.1.8-.5.5-1.1.7-1.8.5-2.1-.6-3.7-2.2-4.3-4.3-.2-.7 0-1.3.9-1.4Z" fill="currentColor"></path></svg> WhatsApp ↗</a>` : "",
     service.website && /^https?:\/\//i.test(service.website) ? `<a class="button button-light" href="${escapeHTML(service.website)}" target="_blank" rel="noopener noreferrer">Visitar sitio ↗</a>` : "",
   ].filter(Boolean).join("");
-  const photoUrl = signedPhotoUrl || (service.photo_path ? profilePhotoUrl(service.id) : "");
+  const photoUrl = signedPhotoUrl || (service.photo_path && serviceStatus === "approved" ? profilePhotoUrl(service.id) : "");
   const image = photoUrl
     ? `<img class="detail-image" src="${escapeHTML(photoUrl)}" alt="Fotografía de ${serviceName}">`
     : `<div class="detail-image detail-placeholder" aria-hidden="true">${escapeHTML((service.name || "S").charAt(0).toUpperCase())}</div>`;
@@ -293,10 +306,10 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
     approved: "Aprobado",
     rejected: "Rechazado; puedes editarlo para solicitar otra revisión",
   };
-  const profileStatus = isOwnProfile && profileStatuses[service.status]
-    ? `<p class="detail-profile-status">Estado: ${escapeHTML(profileStatuses[service.status])}</p>`
+  const profileStatus = (isOwnProfile || isAdminPreview) && profileStatuses[serviceStatus]
+    ? `<p class="detail-profile-status">Estado: ${escapeHTML(profileStatuses[serviceStatus])}</p>`
     : "";
-  const reportAction = isOwnProfile ? "" : `<div class="detail-report">
+  const reportAction = isOwnProfile || isAdminPreview ? "" : `<div class="detail-report">
     <span>¿Notaste algo que debamos revisar?</span>
     <button class="text-button" type="button" data-report-profile="${escapeHTML(service.id)}">Reportar perfil</button>
   </div>`;
@@ -304,10 +317,15 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
     ? `<div class="detail-owner-actions">
         <button class="button button-dark" type="button" data-edit-own-profile="${escapeHTML(service.id)}">Editar mi perfil</button>
         <p>Los cambios se enviarán a revisión antes de que tu perfil aparezca en las búsquedas.</p>
+        ${serviceStatus === "approved" ? `<button class="button button-danger" type="button" data-delete-own-profile="${escapeHTML(service.id)}">Eliminar mi perfil</button><p id="profile-delete-message" class="form-message" role="status" aria-live="polite"></p>` : ""}
       </div>`
+    : "";
+  const adminReviewActions = currentUser?.app_metadata?.role === "admin" && serviceStatus === "pending"
+    ? `<div class="admin-actions"><button class="button button-dark" type="button" data-review="${escapeHTML(service.id)}" data-status="approved">Aprobar perfil</button><button class="button button-danger" type="button" data-review="${escapeHTML(service.id)}" data-status="rejected">Rechazar</button></div>`
     : "";
   const adminActions = currentUser?.app_metadata?.role === "admin"
     ? `<div class="detail-admin-actions">
+        ${adminReviewActions}
         <button class="button button-danger" type="button" data-delete-profile="${escapeHTML(service.id)}">Eliminar perfil</button>
         <p id="profile-delete-message" class="form-message" role="status" aria-live="polite"></p>
       </div>`
@@ -336,24 +354,48 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "") {
       </div>
     </aside>
   </div>`;
+  $("#service-dialog .service-back").textContent = isAdminPreview ? "← Volver a administración" : "← Volver al directorio";
   openDialog($("#service-dialog"));
 }
 
-async function deleteProfile(id) {
+async function deleteProfile(id, ownerRequest = false) {
   if (!supabase || !await requireAuth()) return;
-  if (!currentUser || currentUser.app_metadata?.role !== "admin") {
-    showAuth("Solo las cuentas administrativas pueden eliminar perfiles.");
+  if (!currentUser) return;
+  const isAdmin = currentUser.app_metadata?.role === "admin";
+  const service = activeServiceProfile?.id === id
+    ? activeServiceProfile
+    : window.servicesById?.get(id);
+  const serviceStatus = service ? getServiceStatus(service) : "";
+  const isApprovedOwner = ownerRequest
+    && !isAdmin
+    && currentUser.id === id
+    && serviceStatus === "approved";
+  if (!isAdmin && !isApprovedOwner) {
+    showAuth("Solo una cuenta administrativa o el propietario de un perfil aprobado puede eliminarlo.");
     return;
   }
-  const service = window.servicesById?.get(id);
   const message = $("#profile-delete-message");
-  if (!service || !message) return;
-  if (!window.confirm(`¿Eliminar permanentemente el perfil de "${service.name}" y sus reportes relacionados? Esta acción no se puede deshacer.`)) return;
+  if (!service || !message) {
+    showNotice("No se pudo encontrar el perfil que quieres eliminar.", "error");
+    return;
+  }
+  const confirmation = isApprovedOwner
+    ? `¿Deseas eliminar tu perfil "${service.name}"? Dejará de aparecer en el directorio y no podrás deshacer esta acción.`
+    : `¿Eliminar permanentemente el perfil de "${service.name}" y sus reportes relacionados? Esta acción no se puede deshacer.`;
+  if (!window.confirm(confirmation)) return;
 
-  const button = $("#service-detail-content [data-delete-profile]");
+  const button = $("#service-detail-content [data-delete-profile], #service-detail-content [data-delete-own-profile]");
   const userId = currentUser.id;
   const expectedAuthVersion = authStateVersion;
   setBusy(button, true, "Eliminando…");
+  const notify = (text, type) => {
+    if (isAdminPage) {
+      $("#admin-page-message").textContent = text;
+      $("#admin-page-message").classList.toggle("is-error", type === "error");
+    } else {
+      showNotice(text, type);
+    }
+  };
   let profileDeleted = false;
   try {
     const { data, error } = await supabase
@@ -375,17 +417,30 @@ async function deleteProfile(id) {
     }
 
     $("#service-dialog").close();
-    await loadServices();
+    if (isAdmin && isAdminPage) {
+      await loadAdminProfiles();
+      $("#admin-page-message").textContent = "El perfil se eliminó correctamente.";
+    } else {
+      await loadServices();
+    }
+    if (isApprovedOwner) {
+      const { error: refreshError } = await refreshOwnProfile(userId, expectedAuthVersion);
+      if (refreshError) {
+        notify("El perfil se eliminó, pero no se pudo actualizar el estado de tu cuenta.", "error");
+        return;
+      }
+    }
     if (photoCleanupError) {
-      showNotice("El perfil se eliminó, pero no se pudo eliminar su fotografía. Contacta al administrador del sistema.", "error");
-    } else if (resultsSummary.textContent !== "No se pudieron cargar los servicios") {
-      showNotice("El perfil se eliminó correctamente.", "info");
+      notify("El perfil se eliminó, pero no se pudo eliminar su fotografía. Contacta al administrador del sistema.", "error");
+    } else if (!isAdmin || !isAdminPage) {
+      notify("El perfil se eliminó correctamente.", "info");
     }
   } catch (error) {
     if (profileDeleted) {
       $("#service-dialog").close();
-      await loadServices();
-      showNotice("El perfil se eliminó, pero ocurrió un problema al limpiar su fotografía. Contacta al administrador del sistema.", "error");
+      if (isAdmin && isAdminPage) await loadAdminProfiles();
+      else await loadServices();
+      notify("El perfil se eliminó, pero ocurrió un problema al limpiar su fotografía. Contacta al administrador del sistema.", "error");
     } else if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
       message.textContent = friendlyError(error, "No se pudo eliminar el perfil. Inténtalo de nuevo.");
     }
@@ -556,6 +611,8 @@ function setProfileConsentsVisible(visible) {
   $("#profile-consents").hidden = !visible;
   $("#profile-adult").required = visible;
   $("#profile-consent").required = visible;
+  $("#profile-adult").setAttribute("aria-required", String(visible));
+  $("#profile-consent").setAttribute("aria-required", String(visible));
 }
 
 function updateOtherLocalityVisibility() {
@@ -667,7 +724,7 @@ async function openProfile() {
   profileForm.reset();
   resetPhotoPreview();
   setProfileStep(0);
-  setProfileConsentsVisible(false);
+  setProfileConsentsVisible(true);
   updateOtherLocalityVisibility();
   updatePhoneRequired();
   $("#profile-title").textContent = "Publica tu servicio.";
@@ -691,7 +748,7 @@ async function openProfile() {
     $("#profile-title").textContent = "Edita tu servicio.";
     profileForm.querySelector('[type="submit"]').textContent = profileSubmitLabel();
     populateProfileForm(profile);
-    setProfileConsentsVisible(false);
+    setProfileConsentsVisible(true);
     if (profile.status === "rejected") {
       $("#profile-message").textContent = "Actualiza tu perfil para solicitar una nueva revisión.";
     }
@@ -756,6 +813,8 @@ async function saveProfile(event) {
       show_whatsapp: $("#profile-show-whatsapp").checked,
       website: $("#profile-website").value.trim() || null,
       photo_path: photoPath,
+      adult_confirmed: $("#profile-adult").checked,
+      terms_accepted: $("#profile-consent").checked,
       updated_at: new Date().toISOString(),
     };
     if (!editingProfile || editingProfile.status === "rejected") payload.status = "pending";
@@ -891,14 +950,65 @@ function openAdmin() {
 function renderAdminCard(profile, canReview) {
   const category = categoryCache.get(profile.category_id) || "Servicio local";
   const isPending = profile.status === "pending";
-  const actions = isPending && canReview
-    ? `<div class="admin-actions"><button class="button button-dark" type="button" data-review="${escapeHTML(profile.id)}" data-status="approved">Aprobar perfil</button><button class="button button-danger" type="button" data-review="${escapeHTML(profile.id)}" data-status="rejected">Rechazar</button></div>`
-    : `<span class="admin-approved-badge">${isPending ? "Pendiente · requiere otra cuenta administrativa" : "Visible en el directorio"}</span>`;
+  const preview = `<button class="button button-light" type="button" data-admin-preview="${escapeHTML(profile.id)}">Vista previa</button>`;
+  const actions = isPending
+    ? `<div class="admin-actions">${preview}${canReview
+      ? `<button class="button button-dark" type="button" data-review="${escapeHTML(profile.id)}" data-status="approved">Aprobar perfil</button><button class="button button-danger" type="button" data-review="${escapeHTML(profile.id)}" data-status="rejected">Rechazar</button>`
+      : '<span class="admin-approved-badge">Requiere otra cuenta administrativa</span>'}</div>`
+    : `<div class="admin-actions">${preview}<span class="admin-approved-badge">Visible en el directorio</span></div>`;
   return `<article class="admin-card">
     <div class="admin-card-heading"><span class="admin-card-category">${escapeHTML(category)}</span><span class="admin-card-location">${escapeHTML(profile.locality)}</span></div>
     <h3>${escapeHTML(profile.name)}</h3><p>${escapeHTML(profile.description)}</p>
     ${actions}
   </article>`;
+}
+
+async function openAdminPreview(id) {
+  const profile = adminProfiles.find((item) => item.id === id);
+  if (!profile || !currentUser || currentUser.app_metadata?.role !== "admin") return;
+  const userId = currentUser.id;
+  const expectedAuthVersion = authStateVersion;
+  let signedPhotoUrl = "";
+  if (profile.photo_path) {
+    try {
+      const { data, error } = await supabase.storage
+        .from("service-photos")
+        .createSignedUrl(profile.photo_path, 300);
+      if (error) throw error;
+      if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
+      signedPhotoUrl = data.signedUrl;
+    } catch (error) {
+      if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
+      $("#admin-page-message").textContent = friendlyError(error, "No se pudo cargar la imagen de este perfil.");
+    }
+  }
+  if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
+  showServiceDetails(profile.id, profile, signedPhotoUrl, true);
+}
+
+function normalizeAdminSearch(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es");
+}
+
+function renderApprovedAdminProfiles() {
+  const approved = adminProfiles.filter((profile) => profile.status === "approved");
+  const query = normalizeAdminSearch($("#admin-approved-search").value.trim());
+  const matches = approved.filter((profile) => [
+    profile.name,
+    profile.locality,
+    categoryCache.get(profile.category_id),
+  ].some((value) => normalizeAdminSearch(value).includes(query)));
+  $("#admin-approved-search-status").textContent = query
+    ? `${matches.length} perfiles coinciden con la búsqueda.`
+    : `${approved.length} perfiles aprobados.`;
+  $("#admin-approved-list").innerHTML = matches.length
+    ? matches.map((profile) => renderAdminCard(profile, false)).join("")
+    : approved.length
+      ? '<div class="admin-empty"><span aria-hidden="true">⌕</span><h3>No hay coincidencias</h3><p>Prueba con otro nombre, categoría o localidad.</p></div>'
+      : '<div class="admin-empty"><span aria-hidden="true">✳</span><h3>Aún no hay perfiles</h3><p>Los perfiles que apruebes aparecerán aquí.</p></div>';
 }
 
 async function loadAdminProfiles() {
@@ -914,26 +1024,29 @@ async function loadAdminProfiles() {
   const userId = currentUser.id;
   const expectedAuthVersion = authStateVersion;
   message.textContent = "Cargando perfiles…";
+  adminProfiles = [];
   $("#admin-pending-list").textContent = "";
   $("#admin-approved-list").textContent = "";
+  $("#admin-approved-search-status").textContent = "";
+  $("#admin-pending-count").textContent = "—";
+  $("#admin-approved-count").textContent = "—";
   try {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id,name,category_id,locality,description,status,created_at")
+      .select("id,name,category_id,locality,description,phone,whatsapp,show_phone,show_whatsapp,website,photo_path,status,created_at")
       .in("status", ["pending", "approved"])
       .order("created_at", { ascending: false });
     if (error) throw error;
     if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
-    const pending = (data || []).filter((profile) => profile.status === "pending");
-    const approved = (data || []).filter((profile) => profile.status === "approved");
+    adminProfiles = data || [];
+    const pending = adminProfiles.filter((profile) => profile.status === "pending");
+    const approved = adminProfiles.filter((profile) => profile.status === "approved");
     $("#admin-pending-count").textContent = pending.length;
     $("#admin-approved-count").textContent = approved.length;
     $("#admin-pending-list").innerHTML = pending.length
       ? pending.map((profile) => renderAdminCard(profile, profile.id !== userId)).join("")
       : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>Todo al día</h3><p>No hay solicitudes pendientes de revisión.</p></div>';
-    $("#admin-approved-list").innerHTML = approved.length
-      ? approved.map((profile) => renderAdminCard(profile, false)).join("")
-      : '<div class="admin-empty"><span aria-hidden="true">✳</span><h3>Aún no hay perfiles</h3><p>Los perfiles que apruebes aparecerán aquí.</p></div>';
+    renderApprovedAdminProfiles();
     message.textContent = `${pending.length + approved.length} perfiles en total`;
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
@@ -959,6 +1072,7 @@ async function reviewProfile(id, status) {
     const { error } = await supabase.from("profiles").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) throw error;
     if (currentUser?.id !== userId || expectedAuthVersion !== authStateVersion) return;
+    if ($("#service-dialog").open) $("#service-dialog").close();
     await loadAdminProfiles();
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
@@ -1079,6 +1193,11 @@ $("#profile-upload").addEventListener("drop", (event) => {
   updatePhotoPreview(file);
 });
 document.addEventListener("click", (event) => {
+  const previewButton = event.target.closest("[data-admin-preview]");
+  if (previewButton) {
+    void openAdminPreview(previewButton.dataset.adminPreview);
+    return;
+  }
   const button = event.target.closest("[data-review]");
   if (button) reviewProfile(button.dataset.review, button.dataset.status);
 });
@@ -1094,6 +1213,7 @@ document.querySelectorAll("[data-admin-tab]").forEach((tab) => tab.addEventListe
   });
 }));
 $("#admin-refresh").addEventListener("click", loadAdminProfiles);
+$("#admin-approved-search").addEventListener("input", renderApprovedAdminProfiles);
 serviceList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-view-service]");
   if (button) showServiceDetails(button.dataset.viewService);
@@ -1102,6 +1222,11 @@ $("#service-detail-content").addEventListener("click", (event) => {
   const deleteButton = event.target.closest("[data-delete-profile]");
   if (deleteButton) {
     void deleteProfile(deleteButton.dataset.deleteProfile);
+    return;
+  }
+  const ownerDeleteButton = event.target.closest("[data-delete-own-profile]");
+  if (ownerDeleteButton) {
+    void deleteProfile(ownerDeleteButton.dataset.deleteOwnProfile, true);
     return;
   }
   const editButton = event.target.closest("[data-edit-own-profile]");

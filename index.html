@@ -113,6 +113,8 @@
       </section>
       <section id="admin-panel-approved" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-approved" hidden>
         <div class="admin-panel-heading"><h2>Perfiles aprobados</h2><p>Consulta los servicios que actualmente aparecen en el directorio.</p></div>
+        <label class="admin-search"><span aria-hidden="true">⌕</span><span class="sr-only">Buscar perfiles aprobados</span><input id="admin-approved-search" type="search" maxlength="100" placeholder="Buscar por nombre, categoría o localidad"></label>
+        <p id="admin-approved-search-status" class="admin-search-status" role="status" aria-live="polite"></p>
         <div id="admin-approved-list" class="admin-list"></div>
       </section>
     </section>
@@ -173,8 +175,8 @@
           <span class="profile-upload-action">Elegir imagen</span>
         </label>
         <div id="profile-consents" class="profile-consents" hidden>
-          <label class="checkbox-label consent-label"><input id="profile-adult" type="checkbox"> Confirmo que soy mayor de 18 años.</label>
-          <label class="checkbox-label consent-label"><input id="profile-consent" type="checkbox"> Acepto los <a href="/terminos" target="_blank" rel="noopener">términos</a> y el tratamiento de mis datos según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. Entiendo que las fotografías cargadas pueden ser accesibles mediante su enlace durante la revisión.</label>
+          <label class="checkbox-label consent-label"><input id="profile-adult" type="checkbox"> Soy mayor de 18 años <span aria-hidden="true">*</span></label>
+          <label class="checkbox-label consent-label"><input id="profile-consent" type="checkbox"> Acepto los <a href="/terminos" target="_blank" rel="noopener">términos y condiciones</a> y el tratamiento de mis datos según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a> <span aria-hidden="true">*</span>. Entiendo que las fotografías cargadas pueden ser accesibles mediante su enlace durante la revisión.</label>
         </div>
         <div class="profile-step-actions"><button class="button button-light" type="button" data-profile-back>← Atrás</button><button class="button button-dark" type="submit">Enviar para revisión <span aria-hidden="true">↗</span></button></div>
       </section>

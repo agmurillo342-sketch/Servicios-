@@ -25,12 +25,16 @@ create table if not exists public.profiles (
   website text check (website is null or (char_length(website) <= 200 and website ~ '^https?://')),
   photo_path text check (photo_path is null or char_length(photo_path) <= 500),
   photo_url text check (photo_url is null or char_length(photo_url) <= 1000),
+  adult_confirmed boolean not null default false,
+  terms_accepted boolean not null default false,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.profiles add column if not exists photo_path text;
+alter table public.profiles add column if not exists adult_confirmed boolean not null default false;
+alter table public.profiles add column if not exists terms_accepted boolean not null default false;
 
 do $migration$
 declare
@@ -140,6 +144,8 @@ create policy "Owners create pending profiles"
   with check (
     auth.uid() = id
     and status = 'pending'
+    and adult_confirmed
+    and terms_accepted
     and (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin'
   );
 
@@ -148,7 +154,7 @@ create policy "Owners update own profile"
   on public.profiles for update to authenticated
   using (auth.uid() = id or auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
   with check (
-    (auth.uid() = id and status in ('pending', 'approved'))
+    (auth.uid() = id and status in ('pending', 'approved') and adult_confirmed and terms_accepted)
     or auth.jwt() -> 'app_metadata' ->> 'role' = 'admin'
   );
 
@@ -156,6 +162,15 @@ drop policy if exists "Admins can delete profiles" on public.profiles;
 create policy "Admins can delete profiles"
   on public.profiles for delete to authenticated
   using (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
+
+drop policy if exists "Owners delete own approved profile" on public.profiles;
+create policy "Owners delete own approved profile"
+  on public.profiles for delete to authenticated
+  using (
+    auth.uid() = id
+    and status = 'approved'
+    and (auth.jwt() -> 'app_metadata' ->> 'role') is distinct from 'admin'
+  );
 
 create or replace function public.prevent_profile_self_approval()
 returns trigger
@@ -266,7 +281,10 @@ create policy "Restrict service photo reads to owner"
     bucket_id <> 'service-photos'
     or (
       auth.uid() is not null
-      and (storage.foldername(name))[1] = auth.uid()::text
+      and (
+        (storage.foldername(name))[1] = auth.uid()::text
+        or auth.jwt() -> 'app_metadata' ->> 'role' = 'admin'
+      )
     )
   );
 
@@ -277,6 +295,11 @@ create policy "Users can read own service photos"
     bucket_id = 'service-photos'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+drop policy if exists "Admins can read service photos" on storage.objects;
+create policy "Admins can read service photos"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'service-photos' and auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
 
 drop policy if exists "Users upload photos to their own folder" on storage.objects;
 create policy "Users upload photos to their own folder"

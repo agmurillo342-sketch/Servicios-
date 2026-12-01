@@ -221,6 +221,7 @@ body:has(.service-dialog[open]) { overflow: hidden; }
 .button-danger { color: #fff; background: #9a443d; }
 .button-danger:hover { background: #80352f; }
 .detail-admin-actions .form-message { margin-bottom: 0; }
+.detail-owner-actions [data-delete-own-profile] { margin-top: 12px; }
 .primary-nav .text-button { padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); font-size: 12px; text-decoration: none; }
 .primary-nav .text-button:hover { border-color: #b8cbb5; background: #f3f6f0; }
 .button { min-height: 46px; border-radius: 10px; font-size: 13px; }
@@ -280,9 +281,15 @@ body:has(.service-dialog[open]) { overflow: hidden; }
 .admin-tab.is-active { border-color: #dce7d7; color: var(--green-dark); background: #eef4e9; }
 .admin-tab span { display: grid; min-width: 22px; height: 22px; place-items: center; border-radius: 99px; color: #52654f; background: white; font-size: 10px; }
 .admin-page-message { min-height: 40px; padding: 13px 0; color: var(--muted); font-size: 12px; }
+.admin-page-message.is-error { color: #812f2c; }
 .admin-panel-heading { margin: 12px 0 19px; }
 .admin-panel-heading h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.5px; }
 .admin-panel-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.admin-search { display: flex; width: min(100%, 520px); min-height: 48px; align-items: center; gap: 11px; margin: 20px 0 4px; padding: 0 15px; border: 1px solid #e1e6dd; border-radius: 10px; background: white; color: var(--muted); }
+.admin-search:focus-within { border-color: #8ca984; box-shadow: 0 0 0 3px #8ca98424; }
+.admin-search > span:first-child { font-size: 22px; }
+.admin-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
+.admin-search-status { min-height: 16px; margin: 6px 0 14px; color: var(--muted); font-size: 10px; }
 .admin-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .admin-card { display: flex; min-width: 0; flex-direction: column; margin: 0; padding: 22px; border: 1px solid #e5eae2; border-radius: 14px; background: white; box-shadow: 0 6px 20px #233c2908; transition: transform .18s, box-shadow .18s; }
 .admin-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px #233c2912; }
@@ -292,7 +299,7 @@ body:has(.service-dialog[open]) { overflow: hidden; }
 .admin-card h3 { margin: 0 0 8px; font: 700 18px/1.3 "Manrope", sans-serif; letter-spacing: -.4px; }
 .admin-card > p { flex: 1; margin: 0 0 18px; color: #687267; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .admin-actions { gap: 9px; margin-top: auto; }
-.admin-actions button { min-height: 40px; flex: 1; padding: 8px 12px; border-radius: 8px; font-size: 11px; }
+.admin-actions button { min-width: 108px; min-height: 40px; flex: 1; padding: 8px 12px; border-radius: 8px; font-size: 11px; }
 .admin-actions button:last-child { color: white; background: #9a443d; }
 .admin-actions button:last-child:hover { background: #80352f; }
 .admin-approved-badge { align-self: flex-start; padding: 7px 10px; border-radius: 30px; color: #38593c; background: #e8f0e4; font-size: 10px; font-weight: 700; }
