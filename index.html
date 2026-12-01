@@ -25,8 +25,12 @@
       <span></span><span></span><span></span>
     </button>
     <nav id="primary-nav" class="primary-nav" aria-label="Navegación principal">
+      <a href="/">Inicio</a>
       <a href="#directorio">Explorar</a>
+      <a href="#categorias">Categorías</a>
       <a href="#como-funciona">Cómo funciona</a>
+      <a id="nav-my-account" href="#cuenta" hidden>Mi cuenta</a>
+      <button id="nav-my-services" class="text-button" type="button" hidden>Mis servicios</button>
       <div class="account-menu">
         <button id="account-status-toggle" class="account-menu-toggle" type="button" aria-label="Estado de cuenta" aria-expanded="false" aria-controls="account-status-wrap">
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
@@ -60,10 +64,14 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-dot"></span> TALENTO LOCAL, CERCA DE TI</p>
-        <h1 id="hero-title">Lo bueno de<br>tu comunidad, <em>aquí.</em></h1>
-        <p class="hero-intro">Encuentra personas increíbles que hacen un gran trabajo cerca de ti. Apoya lo local, conecta directo.</p>
-        <a class="hero-link" href="#directorio">Descubrir servicios <span aria-hidden="true">↓</span></a>
-        <div class="hero-proof"><span class="avatar-stack" aria-hidden="true"><i>M</i><i>A</i><i>L</i></span><span>Pequeños negocios, grandes ideas.</span></div>
+        <h1 id="hero-title">Encuentra el servicio<br>que necesitas, <em>cerca de ti.</em></h1>
+        <p class="hero-intro">Descubre personas y negocios locales aprobados, compara su oferta y contacta directamente.</p>
+        <form id="hero-search-form" class="hero-search" role="search">
+          <label for="hero-search-query"><span>Qué necesitas</span><input id="hero-search-query" type="search" maxlength="100" placeholder="Ej. carpintería, clases de cocina…"></label>
+          <label for="hero-search-category"><span>Categoría</span><select id="hero-search-category"><option value="">Todas</option></select></label>
+          <label for="hero-search-locality"><span>Localidad</span><input id="hero-search-locality" type="search" maxlength="80" placeholder="Tu localidad"></label>
+          <button class="button button-dark" type="submit">Buscar <span aria-hidden="true">↗</span></button>
+        </form>
       </div>
       <div class="hero-art" aria-label="Ilustración de una flor y hojas">
         <div class="art-sun"></div><div class="art-shape art-shape-one"></div><div class="art-shape art-shape-two"></div>
@@ -73,6 +81,14 @@
         <span class="art-sparkle sparkle-one">✳</span><span class="art-sparkle sparkle-two">✳</span>
       </div>
       <div class="hero-bottom"><span>01 — DIRECTORIO LOCAL</span><span>CONOCE · CONECTA · CRECE</span></div>
+    </section>
+
+    <section id="categorias" class="category-section" aria-labelledby="categories-title">
+      <div class="category-heading">
+        <div><p class="eyebrow">EXPLORA POR ÁREA</p><h2 id="categories-title">Categorías populares</h2></div>
+        <a class="hero-link" href="#directorio">Ver todos los servicios <span aria-hidden="true">→</span></a>
+      </div>
+      <div id="popular-categories" class="category-grid" aria-live="polite"></div>
     </section>
 
     <section id="directorio" class="directory section-wrap" aria-labelledby="directory-title">
@@ -93,7 +109,35 @@
       <div id="service-list" class="service-grid" aria-live="polite" aria-busy="true"></div>
       <div id="directory-notice" class="notice notice-info" role="status" hidden></div>
     </section>
-    <section id="como-funciona" class="community-banner">
+    <section id="como-funciona" class="how-section" aria-labelledby="how-title">
+      <div class="how-heading">
+        <p class="eyebrow">SENCILLO Y DIRECTO</p>
+        <h2 id="how-title">Cómo funciona</h2>
+      </div>
+      <div class="how-grid">
+        <article class="how-card">
+          <span class="how-number">01</span>
+          <h3>Para clientes</h3>
+          <ol>
+            <li>Busca el servicio que necesitas.</li>
+            <li>Explora perfiles aprobados.</li>
+            <li>Revisa la información disponible.</li>
+            <li>Contacta directamente al prestador.</li>
+          </ol>
+        </article>
+        <article class="how-card how-card-provider">
+          <span class="how-number">02</span>
+          <h3>Para prestadores</h3>
+          <ol>
+            <li>Inicia sesión con Google.</li>
+            <li>Publica tu servicio y fotografías.</li>
+            <li>Espera la revisión administrativa.</li>
+            <li>Aparece ante clientes reales.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+    <section class="community-banner">
       <div><p class="eyebrow">TU COMUNIDAD TIENE MUCHO QUE OFRECER</p><h2 id="community-banner-title">¿Tienes un servicio<br>que compartir?</h2></div>
       <div class="community-cta"><p id="community-cta-message">Haz que más personas te encuentren. Publica tu perfil gratis y conecta con tu comunidad.</p><button class="button button-light" type="button" data-open-profile>Publica tu servicio <span aria-hidden="true">↗</span></button></div>
     </section>
@@ -105,6 +149,7 @@
       <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
         <button id="admin-tab-pending" class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-panel-pending" data-admin-tab="pending">Pendientes <span id="admin-pending-count">—</span></button>
         <button id="admin-tab-approved" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-approved" data-admin-tab="approved">Aprobados <span id="admin-approved-count">—</span></button>
+        <button id="admin-tab-rejected" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-rejected" data-admin-tab="rejected">Rechazados <span id="admin-rejected-count">—</span></button>
         <button id="admin-tab-reports" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-panel-reports" data-admin-tab="reports">Reportes <span id="admin-reports-count">—</span></button>
       </div>
       <div id="admin-page-message" class="admin-page-message" role="status" aria-live="polite">Comprobando acceso administrativo…</div>
@@ -118,6 +163,10 @@
         <p id="admin-approved-search-status" class="admin-search-status" role="status" aria-live="polite"></p>
         <div id="admin-approved-list" class="admin-list"></div>
       </section>
+      <section id="admin-panel-rejected" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-rejected" hidden>
+        <div class="admin-panel-heading"><h2>Perfiles rechazados</h2><p>Consulta las publicaciones que requieren modificaciones.</p></div>
+        <div id="admin-rejected-list" class="admin-list"></div>
+      </section>
       <section id="admin-panel-reports" class="admin-panel" role="tabpanel" aria-labelledby="admin-tab-reports" hidden>
         <div class="admin-panel-heading"><h2>Reportes recibidos</h2><p>Revisa el motivo y abre la vista previa del perfil reportado.</p></div>
         <div id="admin-reports-list" class="admin-list"></div>
@@ -127,7 +176,12 @@
 
   <footer class="site-footer">
     <a class="brand brand-footer" href="/" aria-label="Servicios Locales, inicio"><span class="brand-mark" aria-hidden="true">s<span>.</span></span><span>servicios<span class="brand-light">locales</span></span></a>
-    <p>Un directorio para encontrarnos más cerca.</p>
+    <p>Un directorio local para encontrarnos más cerca.</p>
+    <nav aria-label="Enlaces del pie de página">
+      <a href="#directorio">Explorar</a>
+      <a href="#categorias">Categorías</a>
+      <a href="#como-funciona">Cómo funciona</a>
+    </nav>
     <nav aria-label="Enlaces legales"><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav>
     <span class="copyright">© <span id="current-year"></span> Servicios Locales</span>
   </footer>
@@ -144,14 +198,22 @@
     <p class="eyebrow">TU TALENTO, MÁS CERCA</p><h2 id="profile-title">Publica tu servicio.</h2>
     <p class="dialog-description">Unos pasos sencillos para que tu comunidad conozca lo que haces.</p>
     <ol class="profile-progress" aria-label="Progreso del perfil">
-      <li class="is-current" data-step-indicator="0"><span>01</span> Tu servicio</li>
-      <li data-step-indicator="1"><span>02</span> Contacto</li>
-      <li data-step-indicator="2"><span>03</span> Imagen y envío</li>
+      <li class="is-current" data-step-indicator="0"><span>01</span> Básico</li>
+      <li data-step-indicator="1"><span>02</span> Servicio</li>
+      <li data-step-indicator="2"><span>03</span> Ubicación</li>
+      <li data-step-indicator="3"><span>04</span> Fotografías</li>
     </ol>
     <form id="profile-form" novalidate>
-      <section class="profile-step" data-profile-step="0" aria-label="Datos del servicio">
+      <section class="profile-step" data-profile-step="0" aria-label="Información básica">
         <label for="profile-name">¿Cómo se llama tu servicio? <span aria-hidden="true">*</span></label><input id="profile-name" name="name" required maxlength="80" autocomplete="organization" placeholder="Ej. Taller de Ana">
+        <div class="profile-step-actions"><span>Empezamos con lo esencial.</span><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section class="profile-step" data-profile-step="1" aria-label="Información del servicio" hidden>
         <label for="profile-category">¿Qué haces? <span aria-hidden="true">*</span></label><select id="profile-category" name="category_id" required><option value="">Selecciona una categoría</option></select>
+        <label for="profile-description">Cuéntanos qué haces <span aria-hidden="true">*</span></label><textarea id="profile-description" name="description" required minlength="20" maxlength="600" rows="5" placeholder="Describe tus servicios y qué te hace especial…"></textarea><span class="field-hint">Entre 20 y 600 caracteres.</span>
+        <div class="profile-step-actions"><button class="button button-light" type="button" data-profile-back>← Atrás</button><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section class="profile-step" data-profile-step="2" aria-label="Ubicación y contacto" hidden>
         <label for="profile-locality">¿Dónde estás? <span aria-hidden="true">*</span></label><select id="profile-locality" name="locality" required>
           <option value="">Selecciona una localidad</option>
           <option value="Jose Maria Morelos">Jose Maria Morelos</option>
@@ -160,18 +222,14 @@
           <option value="other">Otra localidad</option>
         </select>
         <input id="profile-locality-other" type="text" maxlength="80" autocomplete="address-level2" placeholder="Escribe tu localidad" aria-label="Otra localidad" hidden>
-        <div class="profile-step-actions"><span>Empezamos con lo esencial.</span><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
-      </section>
-      <section class="profile-step" data-profile-step="1" aria-label="Descripción y contacto" hidden>
-        <label for="profile-description">Cuéntanos qué haces <span aria-hidden="true">*</span></label><textarea id="profile-description" name="description" required minlength="20" maxlength="600" rows="5" placeholder="Describe tus servicios y qué te hace especial…"></textarea><span class="field-hint">Entre 20 y 600 caracteres.</span>
         <span class="phone-group-title">Tu teléfono de contacto</span>
         <div class="phone-input-wrap"><span class="phone-country-code" aria-label="Lada de México">+52</span><input id="profile-phone" name="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Escribe los 10 dígitos de tu número." placeholder="3312345678" autocomplete="tel-national" aria-label="Número de teléfono, 10 dígitos"></div>
         <label class="checkbox-label"><input id="profile-show-phone" name="show_phone" type="checkbox" checked> Mostrar mi teléfono en el perfil</label>
         <label class="whatsapp-toggle"><input id="profile-show-whatsapp" name="show_whatsapp" type="checkbox"><span class="whatsapp-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path><path d="M9 8.5c.3-.5.6-.4.8-.1l.8 1.4c.1.2.1.4-.1.6l-.5.5c.4.8 1 1.4 1.8 1.8l.5-.5c.2-.2.4-.2.6-.1l1.4.8c.3.2.3.5-.1.8-.5.5-1.1.7-1.8.5-2.1-.6-3.7-2.2-4.3-4.3-.2-.7 0-1.3.9-1.4Z" fill="currentColor"></path></svg></span><span><strong>Añadir icono de WhatsApp</strong><small>Opcional · abrirá un chat a este mismo número</small></span></label>
+        <label for="profile-website">Sitio web (opcional)</label><input id="profile-website" name="website" type="url" maxlength="200" placeholder="https://">
         <div class="profile-step-actions"><button class="button button-light" type="button" data-profile-back>← Atrás</button><button class="button button-dark" type="button" data-profile-next>Continuar <span aria-hidden="true">→</span></button></div>
       </section>
-      <section class="profile-step" data-profile-step="2" aria-label="Imagen y envío" hidden>
-        <label for="profile-website">Sitio web (opcional)</label><input id="profile-website" name="website" type="url" maxlength="200" placeholder="https://">
+      <section class="profile-step" data-profile-step="3" aria-label="Fotografías y confirmación" hidden>
         <span class="phone-group-title">Dale una imagen a tu perfil</span>
         <label id="profile-upload" class="profile-upload" for="profile-photo">
           <input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">

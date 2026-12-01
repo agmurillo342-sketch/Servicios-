@@ -58,6 +58,8 @@ function updateAuthNavigation() {
   $("[data-open-auth]").hidden = signedIn || isAdminPage;
   $("#nav-admin").hidden = !isAdmin || isAdminPage;
   $("#nav-sign-out").hidden = !signedIn;
+  $("#nav-my-account").hidden = !signedIn || isAdmin;
+  $("#nav-my-services").hidden = !signedIn || isAdmin;
   document.querySelectorAll("[data-open-profile]").forEach((button) => {
     button.hidden = isAdminPage || isAdmin || (signedIn && currentProfile !== null);
   });
@@ -101,8 +103,10 @@ function clearAuthScopedUi() {
   $("#admin-page-message").textContent = "";
   $("#admin-pending-list").textContent = "";
   $("#admin-approved-list").textContent = "";
+  $("#admin-rejected-list").textContent = "";
   $("#admin-pending-count").textContent = "—";
   $("#admin-approved-count").textContent = "—";
+  $("#admin-rejected-count").textContent = "—";
   $("#admin-reports-count").textContent = "—";
   $("#admin-approved-search").value = "";
   $("#admin-approved-search-status").textContent = "";
@@ -271,7 +275,9 @@ async function refreshOwnProfile(userId, expectedAuthVersion = authStateVersion)
       requestVersion === profileRequestVersion &&
       currentUser?.id === userId
     ) {
-      showAccountStatus("No se pudo consultar el estado de tu perfil. Intenta actualizar la página.", {
+      showAccountStatus({
+        state: "Sesión activa",
+        message: "No se pudo consultar el estado de tu perfil. Intenta actualizar la página.",
         type: "error",
       });
     }
@@ -289,6 +295,9 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "", isA
   const service = profileOverride || window.servicesById?.get(id);
   if (!service) return;
   activeServiceProfile = service;
+  if (!isAdminPreview && !location.pathname.startsWith("/servicio/")) {
+    history.pushState({ serviceId: id }, "", `/servicio/${encodeURIComponent(id)}`);
+  }
   const category = categoryCache.get(service.category_id) || "Servicio local";
   const isOwnProfile = currentUser?.id === service.id;
   const serviceStatus = getServiceStatus(service);
@@ -352,6 +361,11 @@ function showServiceDetails(id, profileOverride = null, signedPhotoUrl = "", isA
         <h3 id="detail-contact-title">Conecta directamente</h3>
         <p class="detail-contact-intro">Comunícate con este servicio por los medios disponibles.</p>
         <div class="detail-actions">${contactLinks || '<p class="detail-no-contact">Este perfil no tiene datos de contacto públicos.</p>'}</div>
+        <div class="detail-share-actions">
+          <button class="button button-light" type="button" data-share-profile="${escapeHTML(service.id)}">Compartir perfil</button>
+          <button class="button button-light" type="button" data-copy-profile="${escapeHTML(service.id)}">Copiar enlace</button>
+        </div>
+        <p id="detail-share-status" class="detail-share-status" role="status" aria-live="polite"></p>
         ${reportAction}
         ${ownerActions}
         ${adminActions}
@@ -455,6 +469,34 @@ async function deleteProfile(id, ownerRequest = false) {
   }
 }
 
+function profileShareUrl(id) {
+  return `${window.location.origin}/servicio/${encodeURIComponent(id)}`;
+}
+
+async function shareProfile(id, copyOnly = false) {
+  const url = profileShareUrl(id);
+  const status = $("#detail-share-status");
+  if (!copyOnly && navigator.share) {
+    try {
+      await navigator.share({
+        title: activeServiceProfile?.name || "Perfil de Servicios Locales",
+        text: "Consulta este servicio local",
+        url,
+      });
+      if (status) status.textContent = "Perfil compartido.";
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    if (status) status.textContent = "Enlace copiado.";
+  } catch {
+    if (status) status.textContent = "Copia este enlace: " + url;
+  }
+}
+
 function friendlyError(error, fallback) {
   const code = error?.code;
   if (code === "23505") return "Ya existe un perfil con esos datos.";
@@ -526,7 +568,19 @@ async function loadCategories() {
   try {
     const { data, error } = await supabase.from("categories").select("id,name").eq("active", true).order("name");
     if (error) throw error;
-    const selects = [$("#search-category"), $("#profile-category")];
+    const selects = [$("#search-category"), $("#hero-search-category"), $("#profile-category")];
+    const popular = $("#popular-categories");
+    popular.textContent = "";
+    const categoryIcons = {
+      "Alimentos": "•",
+      "Arte y diseño": "◌",
+      "Belleza y bienestar": "✦",
+      "Hogar y mantenimiento": "⌂",
+      "Clases y asesorías": "◇",
+      "Mascotas": "♡",
+      "Salud": "+",
+      "Otros": "••",
+    };
     for (const category of data || []) {
       categoryCache.set(category.id, category.name);
       for (const select of selects) {
@@ -534,6 +588,9 @@ async function loadCategories() {
         option.value = category.id;
         option.textContent = category.name;
         select.append(option);
+      }
+      if (popular && (data || []).indexOf(category) < 8) {
+        popular.insertAdjacentHTML("beforeend", `<a class="category-card" href="#directorio" data-category-link="${escapeHTML(category.id)}"><span aria-hidden="true">${categoryIcons[category.name] || "○"}</span><strong>${escapeHTML(category.name)}</strong></a>`);
       }
     }
   } catch {
@@ -1056,9 +1113,11 @@ async function loadAdminProfiles() {
   adminProfiles = [];
   $("#admin-pending-list").textContent = "";
   $("#admin-approved-list").textContent = "";
+  $("#admin-rejected-list").textContent = "";
   $("#admin-approved-search-status").textContent = "";
   $("#admin-pending-count").textContent = "—";
   $("#admin-approved-count").textContent = "—";
+  $("#admin-rejected-count").textContent = "—";
   $("#admin-reports-count").textContent = "—";
   $("#admin-reports-list").textContent = "";
   let reportsLoadFailed = false;
@@ -1079,11 +1138,16 @@ async function loadAdminProfiles() {
     adminProfiles = profilesResult.data || [];
     const pending = adminProfiles.filter((profile) => profile.status === "pending");
     const approved = adminProfiles.filter((profile) => profile.status === "approved");
+    const rejected = adminProfiles.filter((profile) => profile.status === "rejected");
     $("#admin-pending-count").textContent = pending.length;
     $("#admin-approved-count").textContent = approved.length;
+    $("#admin-rejected-count").textContent = rejected.length;
     $("#admin-pending-list").innerHTML = pending.length
       ? pending.map((profile) => renderAdminCard(profile, profile.id !== userId)).join("")
       : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>Todo al día</h3><p>No hay solicitudes pendientes de revisión.</p></div>';
+    $("#admin-rejected-list").innerHTML = rejected.length
+      ? rejected.map((profile) => renderAdminCard(profile, false)).join("")
+      : '<div class="admin-empty"><span aria-hidden="true">✓</span><h3>Sin rechazos</h3><p>No hay publicaciones rechazadas.</p></div>';
     renderApprovedAdminProfiles();
     if (reportsResult.error) {
       reportsLoadFailed = true;
@@ -1091,7 +1155,7 @@ async function loadAdminProfiles() {
     }
     adminReports = reportsResult.data || [];
     renderAdminReports();
-    message.textContent = `${pending.length + approved.length} perfiles y ${adminReports.length} reportes`;
+    message.textContent = `${pending.length + approved.length + rejected.length} perfiles y ${adminReports.length} reportes`;
   } catch (error) {
     if (currentUser?.id === userId && expectedAuthVersion === authStateVersion) {
       adminReports = [];
@@ -1187,6 +1251,23 @@ searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   loadServices();
 });
+$("#hero-search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  $("#search-query").value = $("#hero-search-query").value;
+  $("#search-locality").value = $("#hero-search-locality").value;
+  $("#search-category").value = $("#hero-search-category").value;
+  void loadServices();
+  $("#directorio").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.addEventListener("click", (event) => {
+  const categoryLink = event.target.closest("[data-category-link]");
+  if (!categoryLink) return;
+  event.preventDefault();
+  $("#search-category").value = categoryLink.dataset.categoryLink;
+  $("#hero-search-category").value = categoryLink.dataset.categoryLink;
+  void loadServices();
+  $("#directorio").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("#search-query").addEventListener("input", () => {
   window.clearTimeout(searchTimer);
   searchTimer = window.setTimeout(loadServices, 300);
@@ -1208,6 +1289,7 @@ document.querySelectorAll("[data-open-auth]").forEach((el) => el.addEventListene
 document.querySelectorAll("[data-open-profile]").forEach((el) => el.addEventListener("click", openProfile));
 $("#nav-admin").addEventListener("click", openAdmin);
 $("#nav-sign-out").addEventListener("click", signOut);
+$("#nav-my-services").addEventListener("click", () => { void openOwnProfile(); });
 $("#account-status-action").addEventListener("click", openAccountAction);
 $("#google-login").addEventListener("click", signInWithGoogle);
 profileForm.addEventListener("submit", saveProfile);
@@ -1273,6 +1355,16 @@ serviceList.addEventListener("click", (event) => {
   if (button) showServiceDetails(button.dataset.viewService);
 });
 $("#service-detail-content").addEventListener("click", (event) => {
+  const shareButton = event.target.closest("[data-share-profile]");
+  if (shareButton) {
+    void shareProfile(shareButton.dataset.shareProfile);
+    return;
+  }
+  const copyButton = event.target.closest("[data-copy-profile]");
+  if (copyButton) {
+    void shareProfile(copyButton.dataset.copyProfile, true);
+    return;
+  }
   const deleteButton = event.target.closest("[data-delete-profile]");
   if (deleteButton) {
     void deleteProfile(deleteButton.dataset.deleteProfile);
@@ -1302,6 +1394,35 @@ document.querySelectorAll("dialog").forEach((dialog) => {
     if (event.target === dialog) dialog.close();
   });
 });
+$("#service-dialog").addEventListener("close", () => {
+  if (location.pathname.startsWith("/servicio/")) {
+    history.replaceState({}, "", "/");
+  }
+});
+window.addEventListener("popstate", () => {
+  if ($("#service-dialog").open) $("#service-dialog").close();
+});
+async function openSharedService() {
+  const match = location.pathname.match(/^\/servicio\/([^/]+)\/?$/);
+  if (!match || !supabase) return;
+  const id = decodeURIComponent(match[1]);
+  try {
+    const { data, error } = await supabase
+      .from("public_services")
+      .select("id,name,category_id,locality,description,phone,whatsapp,show_phone,show_whatsapp,website,photo_path,created_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      showNotice("Este perfil no está disponible o todavía no ha sido aprobado.", "error");
+      return;
+    }
+    showServiceDetails(data.id, data);
+  } catch (error) {
+    showNotice(friendlyError(error, "No se pudo cargar este perfil. Intenta nuevamente."), "error");
+  }
+}
+
 window.openServicesAdmin = openAdmin;
 $("#current-year").textContent = new Date().getFullYear();
 initMenu();
@@ -1329,7 +1450,9 @@ if (isAdminPage) {
   }
 }
 loadCategories().then(() => {
-  if (!isAdminPage) return loadServices();
+  if (!isAdminPage) {
+    return loadServices().then(() => openSharedService());
+  }
 }).catch(() => {
   showNotice("No fue posible conectar con el directorio. Intenta actualizar la página.", "error");
 });
