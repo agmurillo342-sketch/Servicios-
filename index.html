@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8f5">
+  <meta name="theme-color" content="#183D32">
   <meta name="description" content="Encuentra y descubre servicios independientes cerca de ti.">
   <title>Servicios Locales — encuentra talento cerca de ti</title>
   <!-- Cuando se defina el dominio público, agrega aquí <link rel="canonical"> y publica un sitemap.xml. -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -63,24 +63,32 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot"></span> TALENTO LOCAL, CERCA DE TI</p>
-        <h1 id="hero-title">Encuentra el servicio<br>que necesitas, <em>cerca de ti.</em></h1>
-        <p class="hero-intro">Descubre personas y negocios locales aprobados, compara su oferta y contacta directamente.</p>
+        <p class="eyebrow"><span class="eyebrow-dot"></span> UNA FORMA MÁS CERCANA DE ENCONTRAR AYUDA</p>
+        <h1 id="hero-title">Lo que necesitas,<br><em>más cerca.</em></h1>
+        <p class="hero-intro">Explora servicios de personas y negocios de tu comunidad. Encuentra información útil y contacta directamente, sin intermediarios.</p>
         <form id="hero-search-form" class="hero-search" role="search">
           <label for="hero-search-query"><span>Qué necesitas</span><input id="hero-search-query" type="search" maxlength="100" placeholder="Ej. carpintería, clases de cocina…"></label>
           <label for="hero-search-category"><span>Categoría</span><select id="hero-search-category"><option value="">Todas</option></select></label>
           <label for="hero-search-locality"><span>Localidad</span><input id="hero-search-locality" type="search" maxlength="80" placeholder="Tu localidad"></label>
           <button class="button button-dark" type="submit">Buscar <span aria-hidden="true">↗</span></button>
         </form>
+        <div class="hero-proof" aria-label="Características de la plataforma">
+          <span>Perfiles aprobados</span><span>Contacto directo</span><span>Hecho para tu comunidad</span>
+        </div>
       </div>
-      <div class="hero-art" aria-label="Ilustración de una flor y hojas">
-        <div class="art-sun"></div><div class="art-shape art-shape-one"></div><div class="art-shape art-shape-two"></div>
-        <div class="art-flower"><span></span><span></span><span></span><span></span><span></span><b></b></div>
-        <div class="art-leaf art-leaf-one"></div><div class="art-leaf art-leaf-two"></div>
-        <div class="art-caption"><span class="caption-line"></span><span>HECHO CON CARIÑO<br>EN TU COMUNIDAD</span></div>
-        <span class="art-sparkle sparkle-one">✳</span><span class="art-sparkle sparkle-two">✳</span>
+      <div class="hero-art" aria-label="Vista previa de un perfil de servicio local">
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        <div class="market-card market-card-back"><span class="market-card-dot"></span><span></span><span></span></div>
+        <div class="market-card market-card-main">
+          <div class="market-card-top"><span class="market-avatar">A</span><span class="market-status">PERFIL APROBADO</span><span class="market-menu">•••</span></div>
+          <div class="market-photo"><span>Servicios<br>de tu zona</span><b>↗</b></div>
+          <p class="market-category">HOGAR Y MANTENIMIENTO</p>
+          <h2>Encuentra a alguien<br>que sabe hacerlo.</h2>
+          <div class="market-meta"><span>⌖ Cerca de ti</span><span>WhatsApp directo</span></div>
+        </div>
+        <div class="market-note"><span class="market-note-icon">+</span><span><strong>Más comunidad</strong><small>menos vueltas</small></span></div>
       </div>
-      <div class="hero-bottom"><span>01 — DIRECTORIO LOCAL</span><span>CONOCE · CONECTA · CRECE</span></div>
+      <div class="hero-bottom"><span>01 — DIRECTORIO LOCAL</span><span>BUSCA · CONOCE · CONECTA</span></div>
     </section>
 
     <section id="categorias" class="category-section" aria-labelledby="categories-title">
@@ -269,3 +277,4 @@
   </dialog>
 </body>
 </html>
+
