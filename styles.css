@@ -99,3 +99,24 @@ h1 em, h2 em { color: var(--green); font-family: Georgia, "Times New Roman", ser
 @media (max-width: 520px) { .brand { font-size: 15px; }.brand-mark { width: 31px; height: 31px; font-size: 19px; }.hero { min-height: 760px; }.hero-search { grid-template-columns: 1fr; }.hero-search .button { grid-column: auto; }.hero-art { min-height: 330px; transform: scale(.72); transform-origin: center top; }.market-card-back { right: -2%; }.market-note { right: -6%; }.category-section { padding-top: 63px; }.category-grid { gap: 8px; }.category-card { min-height: 104px; padding: 14px; }.section-wrap { padding-top: 74px; padding-bottom: 78px; }.directory-toolbar { align-items: flex-start; gap: 10px; flex-direction: column; padding: 23px 0 15px; }.directory-actions { width: 100%; justify-content: space-between; }.service-grid { grid-template-columns: 1fr; gap: 14px; }.card-image { height: 210px; }.how-section { padding-top: 70px; padding-bottom: 70px; }.how-card { min-height: 285px; padding: 28px 24px; }.community-banner { padding: 54px 22px; }.community-banner h2 { font-size: 40px; }.site-footer { grid-template-columns: 1fr; gap: 16px; }.copyright { text-align: left; }.site-dialog { width: calc(100vw - 22px); padding: 32px 20px 25px; }.site-dialog h2 { font-size: 29px; }.profile-dialog { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }.profile-progress { gap: 3px; }.profile-progress li { justify-content: center; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 9px; text-align: center; }.profile-progress li span { width: 22px; height: 22px; }.profile-upload { gap: 9px; padding: 11px; }.profile-photo-preview { width: 54px; height: 54px; }.profile-upload-action { padding: 8px; font-size: 9px; }.profile-step-actions .button { min-width: 0; padding: 0 13px; }.service-detail-topbar { min-height: 64px; grid-template-columns: 1fr auto; padding: 0 18px; }.service-detail-label { display: none; }.service-detail-content { padding: 22px 18px 45px; }.service-detail-content h2 { font-size: clamp(37px, 10vw, 51px); }.detail-copy { padding-top: 23px; }.detail-contact-card { padding: 22px; }.admin-tabs { gap: 2px; }.admin-tab { flex: 1; justify-content: center; padding: 10px 6px; }.admin-page-heading h1 { font-size: 43px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
+/* Final polish: clearer rhythm, quieter motion, and stronger interaction feedback. */
+::selection { color: var(--green-deep); background: var(--lime); }
+body { min-width: 320px; }
+h1, h2, h3 { text-wrap: balance; }
+.site-header { transition: box-shadow .2s ease, background .2s ease; }
+.site-header:has(.nav-open) { box-shadow: 0 10px 28px rgba(24, 61, 50, .08); }
+.hero { isolation: isolate; }
+.hero-search:focus-within { border-color: rgba(201, 221, 149, .55); box-shadow: 0 24px 45px rgba(0, 0, 0, .18), 0 0 0 4px rgba(201, 221, 149, .14); }
+.market-card-main { animation: card-float 8s ease-in-out infinite; }
+.market-note { animation: note-float 6s ease-in-out infinite; }
+.category-card, .service-card, .how-card, .admin-card { will-change: transform; }
+.service-card:focus-within { outline: 3px solid rgba(201, 221, 149, .7); outline-offset: 3px; }
+.empty-state::before { display: block; width: 42px; height: 4px; margin: 0 auto 20px; content: ""; border-radius: 50px; background: var(--green-soft); }
+.community-banner .button-light { box-shadow: 0 10px 25px rgba(0, 0, 0, .16); }
+.site-footer { border-top: 1px solid var(--line); }
+@keyframes card-float { 0%, 100% { transform: translateX(-42%) rotate(-4deg) translateY(0); } 50% { transform: translateX(-42%) rotate(-4deg) translateY(-7px); } }
+@keyframes note-float { 0%, 100% { transform: rotate(3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-5px); } }
+@media (max-width: 720px) { .market-card-main { animation-name: card-float-mobile; } }
+@keyframes card-float-mobile { 0%, 100% { transform: translateX(-48%) rotate(-3deg) translateY(0); } 50% { transform: translateX(-48%) rotate(-3deg) translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .market-card-main, .market-note { animation: none; } }
+
